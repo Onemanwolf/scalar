@@ -76,6 +76,7 @@ import {
 import ClassicHeader from '@/components/ClassicHeader.vue'
 import Content from '@/components/Content/Content.vue'
 import MobileHeader from '@/components/MobileHeader.vue'
+import { CustomAiAssistant } from '@/features/custom-ai'
 import { DeveloperTools } from '@/features/developer-tools'
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
@@ -1131,6 +1132,12 @@ const showMCPButton = computed(() => {
         :agentScalarConfiguration="configList[activeSlug]?.agent"
         :externalUrls="mergedConfig.externalUrls"
         :workspaceStore />
+
+      <!-- Bring-your-own AI assistant (custom / local LLM endpoint) -->
+      <CustomAiAssistant
+        v-if="configList[activeSlug]?.aiProvider?.baseUrl"
+        :aiProvider="configList[activeSlug]!.aiProvider!"
+        :document="workspaceStore.workspace.activeDocument" />
 
       <!-- Mobile Header and Sidebar when in modern layout -->
 

@@ -1,4 +1,4 @@
-import { any, boolean, fn, nullable, object, optional, record, string, union } from '@scalar/validation'
+import { any, boolean, fn, literal, nullable, object, optional, record, string, union } from '@scalar/validation'
 
 /**
  * The content of an OpenAPI document. Accepts any of:
@@ -52,6 +52,22 @@ export const sourceConfigurationSchema = object({
     }),
     {
       typeComment: 'Agent Scalar configuration',
+    },
+  ),
+  aiProvider: optional(
+    object({
+      baseUrl: string(),
+      model: string(),
+      apiKey: optional(string()),
+      mode: optional(union([literal('openai'), literal('anthropic')]), {
+        typeComment: "Wire protocol: 'openai' (default) or 'anthropic'.",
+      }),
+      label: optional(string()),
+      systemPrompt: optional(string()),
+    }),
+    {
+      typeComment:
+        'Bring-your-own AI provider for the "Ask AI" assistant. Points the in-page assistant at any LLM endpoint you control (self-hosted/local model or a frontier API). Requests go straight from the browser to baseUrl; nothing is sent to Scalar.',
     },
   ),
 })
