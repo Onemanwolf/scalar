@@ -7,6 +7,12 @@ export type AiProviderConfiguration = NonNullable<ApiReferenceConfigurationWithS
 export type ChatMessage = {
   role: 'user' | 'assistant'
   content: string
+  /**
+   * Reasoning / "thinking" tokens, when the model exposes them separately from the
+   * answer (e.g. vLLM `delta.reasoning`/`reasoning_content`, Anthropic `thinking_delta`).
+   * Shown as a collapsible section in the UI.
+   */
+  reasoning?: string
 }
 
 /** Cap how much of the OpenAPI document we inline into the system prompt. */
@@ -140,8 +146,11 @@ export function useCustomAi(provider: AiProviderConfiguration, getSystemPrompt: 
         throw new Error(`Request failed (${response.status} ${response.statusText})`)
       }
 
-      const append = (delta: string) => {
+      const appendContent = (delta: string) => {
         assistant.content += delta
+      }
+      const appendReasoning = (delta: string) => {
+        assistant.reasoning = (assistant.reasoning ?? '') + delta
       }
 
       if (mode === 'anthropic') {
@@ -150,8 +159,12 @@ export function useCustomAi(provider: AiProviderConfiguration, getSystemPrompt: 
           (payload) => {
             try {
               const json = JSON.parse(payload)
-              if (json.type === 'content_block_delta' && json.delta?.type === 'text_delta') {
-                append(json.delta.text ?? '')
+              if (json.type === 'content_block_delta') {
+                if (json.delta?.type === 'text_delta') {
+                  appendContent(json.delta.text ?? '')
+                } else if (json.delta?.type === 'thinking_delta') {
+                  appendReasoning(json.delta.thinking ?? '')
+                }
               }
             } catch {
               /* ignore keep-alive / non-JSON lines */
@@ -168,7 +181,11 @@ export function useCustomAi(provider: AiProviderConfiguration, getSystemPrompt: 
             }
             try {
               const json = JSON.parse(payload)
-              append(json.choices?.[0]?.delta?.content ?? '')
+              const delta = json.choices?.[0]?.delta
+              appendContent(delta?.content ?? '')
+              // Reasoning models (e.g. Qwen, DeepSeek via vLLM) stream their thinking
+              // in a separate field rather than `content`.
+              appendReasoning(delta?.reasoning ?? delta?.reasoning_content ?? '')
             } catch {
               /* ignore keep-alive / non-JSON lines */
             }
@@ -177,7 +194,8 @@ export function useCustomAi(provider: AiProviderConfiguration, getSystemPrompt: 
         )
       }
 
-      if (!assistant.content) {
+      // Only flag truly empty responses — a reasoning-only response is still useful.
+      if (!assistant.content && !assistant.reasoning) {
         assistant.content = '(no content returned)'
       }
     } catch (caught) {
@@ -186,7 +204,7 @@ export function useCustomAi(provider: AiProviderConfiguration, getSystemPrompt: 
       } else {
         error.value = (caught as Error)?.message ?? 'Something went wrong.'
         // Drop the empty assistant placeholder on hard failure.
-        if (!assistant.content) {
+        if (!assistant.content && !assistant.reasoning) {
           messages.value.pop()
         }
       }

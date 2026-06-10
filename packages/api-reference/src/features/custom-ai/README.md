@@ -50,6 +50,26 @@ aiProvider: {
 }
 ```
 
+### Self-hosted vLLM (e.g. a local GPU box)
+
+vLLM serves an OpenAI-compatible API and sets permissive CORS by default, so it works
+out of the box:
+
+```ts
+aiProvider: {
+  baseUrl: 'http://my-gpu-host:8001/v1',
+  model: 'qwen3.6-35b', // whatever `/v1/models` reports
+}
+```
+
+## Reasoning models
+
+Reasoning models (Qwen, DeepSeek, etc., and Anthropic extended thinking) stream their
+"thinking" separately from the answer — `delta.reasoning` / `delta.reasoning_content` for
+OpenAI-compatible servers, `thinking_delta` for Anthropic. The assistant captures both: the
+answer renders normally and the reasoning appears in a collapsible **Thinking** section, so the
+panel shows progress immediately instead of sitting blank while the model thinks.
+
 ## Notes & caveats
 
 - **CORS**: the LLM endpoint must allow browser requests from the page hosting the reference.

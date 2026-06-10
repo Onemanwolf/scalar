@@ -44,7 +44,10 @@ const scrollToBottom = () => {
 }
 
 // Keep the latest tokens in view as the response streams in.
-watch(() => messages.value.map((m) => m.content).join(''), scrollToBottom)
+watch(
+  () => messages.value.map((m) => m.content + (m.reasoning ?? '')).join(''),
+  scrollToBottom,
+)
 watch(isOpen, (open) => open && scrollToBottom())
 
 const onSubmit = () => send()
@@ -121,13 +124,27 @@ const onKeydown = (event: KeyboardEvent) => {
           class="flex"
           :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
           <div
-            class="max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
-            :class="
-              message.role === 'user'
-                ? 'bg-b-2 text-c-1'
-                : 'bg-b-1 text-c-1 border'
-            ">
-            {{ message.content || '…' }}
+            class="flex max-w-[85%] flex-col gap-1.5"
+            :class="message.role === 'user' ? 'items-end' : 'items-start'">
+            <!-- Reasoning / thinking (collapsible), when the model exposes it separately -->
+            <details
+              v-if="message.reasoning"
+              class="text-c-3 w-full rounded-lg border px-3 py-2 text-xs">
+              <summary class="cursor-pointer select-none">Thinking</summary>
+              <div class="mt-1.5 whitespace-pre-wrap">
+                {{ message.reasoning }}
+              </div>
+            </details>
+            <div
+              v-if="message.content || !message.reasoning"
+              class="rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
+              :class="
+                message.role === 'user'
+                  ? 'bg-b-2 text-c-1'
+                  : 'bg-b-1 text-c-1 border'
+              ">
+              {{ message.content || '…' }}
+            </div>
           </div>
         </div>
 
