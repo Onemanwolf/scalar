@@ -107,6 +107,58 @@ export const sourceConfigurationSchema = z.object({
       hideAddApi: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * Bring-your-own AI provider for the "Ask AI" assistant.
+   *
+   * Unlike `agent` (which talks to Scalar's hosted backend), `aiProvider` points the
+   * in-page assistant at any LLM endpoint you control: a self-hosted/local model
+   * (vLLM, Ollama, LM Studio, …) or a frontier API (OpenAI, Anthropic, Together, …).
+   * Requests go straight from the browser to `baseUrl`; nothing is sent to Scalar.
+   *
+   * @example OpenAI-compatible (covers most local servers and OpenAI itself)
+   * ```ts
+   * aiProvider: {
+   *   baseUrl: 'http://localhost:8000/v1',
+   *   model: 'llama-3.1-70b-instruct',
+   *   apiKey: 'sk-...optional...',
+   * }
+   * ```
+   *
+   * @example Anthropic native
+   * ```ts
+   * aiProvider: {
+   *   mode: 'anthropic',
+   *   baseUrl: 'https://api.anthropic.com/v1',
+   *   model: 'claude-opus-4-8',
+   *   apiKey: 'sk-ant-...',
+   * }
+   * ```
+   */
+  aiProvider: z
+    .object({
+      /**
+       * Base URL of the LLM API, without the trailing path.
+       * For OpenAI-compatible servers this is the value ending in `/v1`
+       * (the assistant appends `/chat/completions`). For Anthropic, the value
+       * ending in `/v1` (the assistant appends `/messages`).
+       */
+      baseUrl: z.string(),
+      /** Model identifier to request, e.g. `gpt-4o`, `claude-opus-4-8`, `llama-3.1-70b-instruct`. */
+      model: z.string(),
+      /** Optional API key. Sent as a Bearer token (OpenAI) or `x-api-key` (Anthropic). */
+      apiKey: z.string().optional(),
+      /**
+       * Wire protocol to use.
+       * - `openai` (default): POST `${baseUrl}/chat/completions`, SSE streaming.
+       * - `anthropic`: POST `${baseUrl}/messages`, SSE streaming.
+       */
+      mode: z.enum(['openai', 'anthropic']).optional(),
+      /** Optional label for the button. Defaults to `Ask AI`. */
+      label: z.string().optional(),
+      /** Optional override for the system prompt seeded with the OpenAPI document. */
+      systemPrompt: z.string().optional(),
+    })
+    .optional(),
 })
 
 export type SourceConfiguration = z.infer<typeof sourceConfigurationSchema>

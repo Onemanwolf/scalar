@@ -20,6 +20,7 @@ export type NormalizedConfiguration = {
   config: ApiReferenceConfigurationRaw
   default: boolean
   agent: ApiReferenceConfigurationWithSource['agent']
+  aiProvider: ApiReferenceConfigurationWithSource['aiProvider']
   source: { url: string; content?: never } | { content: Record<string, unknown>; url?: never }
 }
 
@@ -79,6 +80,7 @@ export const normalizeConfigurations = (
         slug: c.slug,
         default: !!c?.default,
         agent: c.agent,
+        aiProvider: c.aiProvider,
         source: content ? { content: normalizeContent(content) ?? {} } : { url },
       }
     })

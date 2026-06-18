@@ -482,6 +482,25 @@ export type SourceConfiguration = {
     /** When true, hide the control to add more APIs in the agent chat. Only preloaded/registry documents are shown; the public API list is not offered. */
     hideAddApi?: boolean
   }
+  /**
+   * Bring-your-own AI provider for the "Ask AI" assistant. Points the in-page assistant at any
+   * LLM endpoint you control (self-hosted/local model or a frontier API). Requests go straight from
+   * the browser to `baseUrl`; nothing is sent to Scalar's backend.
+   */
+  aiProvider?: {
+    /** Base URL of the LLM API ending in `/v1` (the assistant appends `/chat/completions` or `/messages`). */
+    baseUrl: string
+    /** Model identifier to request, e.g. `gpt-4o`, `claude-opus-4-8`, `llama-3.1-70b-instruct`. */
+    model: string
+    /** Optional API key. Sent as a Bearer token (OpenAI) or `x-api-key` (Anthropic). */
+    apiKey?: string
+    /** Wire protocol. `openai` (default) → `/chat/completions`; `anthropic` → `/messages`. */
+    mode?: 'openai' | 'anthropic'
+    /** Optional label for the button. Defaults to `Ask AI`. */
+    label?: string
+    /** Optional override for the system prompt seeded with the OpenAPI document. */
+    systemPrompt?: string
+  }
 }
 
 export type ApiReferenceConfigurationRaw = Omit<
